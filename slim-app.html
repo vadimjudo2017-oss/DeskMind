@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SlimPath — Путь к себе</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sage: #8fad8a;
+    --sage-light: #b8cdb4;
+    --sage-dark: #5c7a57;
+    --cream: #f7f4ef;
+    --warm: #e8e0d4;
+    --bark: #7a6652;
+    --bark-light: #a0897a;
+    --text: #2c2416;
+    --text-soft: #6b5c4a;
+    --accent: #c4956a;
+    --accent-light: #e8c9a8;
+    --danger: #c47a6a;
+    --white: #fdfaf7;
+    --shadow: 0 4px 24px rgba(44,36,22,0.08);
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-size: 15px;
+  }
+
+  /* NAV */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--white);
+    display: flex; align-items: center;
+    padding: 10px 8px 20px;
+    z-index: 100;
+    border-top: 1px solid var(--warm);
+    box-shadow: 0 -4px 20px rgba(44,36,22,0.06);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; cursor: pointer; padding: 4px;
+    color: var(--text-soft); font-size: 10px; font-weight: 500;
+    transition: all 0.2s; border-radius: 12px; user-select: none;
+  }
+  .nav-item.active { color: var(--sage-dark); }
+  .nav-item .icon { font-size: 22px; transition: transform 0.2s; }
+  .nav-item.active .icon { transform: scale(1.15); }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--sage); opacity: 0; transition: opacity 0.2s; }
+  .nav-item.active .nav-dot { opacity: 1; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 20px 16px 90px; animation: fadeUp 0.3s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* HEADER */
+  .screen-header { margin-bottom: 24px; }
+  .screen-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px; font-weight: 300; line-height: 1.1;
+    color: var(--text);
+  }
+  .screen-title em { font-style: italic; color: var(--sage-dark); }
+  .screen-sub { font-size: 13px; color: var(--text-soft); margin-top: 6px; }
+
+  /* CARDS */
+  .card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(143,173,138,0.15);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--sage), var(--accent));
+    border-radius: 2px 0 0 2px;
+  }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .card-value { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 300; color: var(--text); }
+  .card-note { font-size: 12px; color: var(--text-soft); margin-top: 4px; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+  /* STATS PILL */
+  .stat-pill {
+    background: var(--white); border-radius: 16px;
+    padding: 16px; text-align: center;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--warm);
+  }
+  .stat-pill .val { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; color: var(--sage-dark); }
+  .stat-pill .lbl { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
+
+  /* BUTTONS */
+  .btn {
+    width: 100%; padding: 16px; border: none;
+    border-radius: var(--radius-sm); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--sage-dark), var(--sage));
+    color: white; box-shadow: 0 4px 16px rgba(92,122,87,0.3);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary {
+    background: var(--white); color: var(--sage-dark);
+    border: 1.5px solid var(--sage-light);
+  }
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), #d4a878);
+    color: white; box-shadow: 0 4px 16px rgba(196,149,106,0.3);
+  }
+  .btn-sm {
+    padding: 10px 16px; font-size: 13px; border-radius: 10px; width: auto;
+  }
+
+  /* FORM */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+  .form-input {
+    width: 100%; padding: 14px 16px;
+    border: 1.5px solid var(--warm);
+    border-radius: var(--radius-sm); background: var(--white);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text);
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--sage); }
+  .form-select {
+    width: 100%; padding: 14px 16px;
+    border: 1.5px solid var(--warm);
+    border-radius: var(--radius-sm); background: var(--white);
+    font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text);
+    outline: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238fad8a' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+
+  /* CHIP SELECTOR */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    padding: 8px 14px; border-radius: 20px; cursor: pointer;
+    border: 1.5px solid var(--warm); background: var(--white);
+    font-size: 13px; color: var(--text-soft); transition: all 0.2s; user-select: none;
+  }
+  .chip.selected { border-color: var(--sage); background: rgba(143,173,138,0.12); color: var(--sage-dark); font-weight: 500; }
+
+  /* PROGRESS */
+  .progress-bar { height: 8px; border-radius: 4px; background: var(--warm); overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--sage), var(--sage-dark)); transition: width 0.6s ease; }
+  .progress-fill.accent { background: linear-gradient(90deg, var(--accent-light), var(--accent)); }
+  .progress-fill.danger { background: linear-gradient(90deg, #f0b8b0, var(--danger)); }
+
+  /* MEAL CARD */
+  .meal-card {
+    background: var(--white); border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 12px;
+    box-shadow: var(--shadow); border: 1px solid var(--warm);
+  }
+  .meal-card-header {
+    padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .meal-time {
+    font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300;
+    color: var(--text);
+  }
+  .meal-kcal { font-size: 12px; color: var(--text-soft); }
+  .meal-expand { font-size: 18px; transition: transform 0.3s; color: var(--sage); }
+  .meal-expand.open { transform: rotate(180deg); }
+  .meal-body { display: none; padding: 0 20px 16px; border-top: 1px solid var(--warm); }
+  .meal-body.open { display: block; }
+  .meal-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--warm); }
+  .meal-item:last-child { border-bottom: none; }
+  .meal-item-name { font-size: 14px; color: var(--text); }
+  .meal-item-info { font-size: 12px; color: var(--text-soft); }
+
+  /* HABIT TRACKER */
+  .habit-ring {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: conic-gradient(var(--sage) var(--p, 0%), var(--warm) 0%);
+    display: flex; align-items: center; justify-content: center; margin: 0 auto;
+    position: relative;
+  }
+  .habit-ring::before {
+    content: ''; position: absolute;
+    width: 62px; height: 62px; border-radius: 50%; background: var(--white);
+  }
+  .habit-ring-text { position: relative; z-index: 1; font-size: 16px; font-weight: 500; color: var(--sage-dark); }
+
+  /* WATER TRACKER */
+  .water-glasses { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 16px 0; }
+  .glass {
+    width: 44px; height: 54px; border-radius: 0 0 10px 10px;
+    border: 2px solid var(--sage-light); cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: all 0.2s; background: var(--white);
+  }
+  .glass.filled::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 100%; background: rgba(143,173,138,0.35);
+    animation: fillGlass 0.3s ease;
+  }
+  @keyframes fillGlass { from { height: 0; } to { height: 100%; } }
+  .glass-emoji { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 18px; z-index: 1; }
+
+  /* CHAT / PSYCHOLOGIST */
+  .chat-messages { max-height: 380px; overflow-y: auto; margin-bottom: 12px; scroll-behavior: smooth; }
+  .message { margin-bottom: 12px; display: flex; flex-direction: column; }
+  .message.bot { align-items: flex-start; }
+  .message.user { align-items: flex-end; }
+  .bubble {
+    max-width: 82%; padding: 12px 16px; border-radius: 18px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .message.bot .bubble {
+    background: var(--white); color: var(--text);
+    border-radius: 4px 18px 18px 18px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--warm);
+  }
+  .message.user .bubble {
+    background: linear-gradient(135deg, var(--sage-dark), var(--sage));
+    color: white; border-radius: 18px 4px 18px 18px;
+  }
+  .bot-name { font-size: 11px; color: var(--text-soft); margin-bottom: 4px; }
+  .chat-input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .chat-input {
+    flex: 1; padding: 13px 16px; border: 1.5px solid var(--warm);
+    border-radius: 20px; background: var(--white);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+    outline: none; resize: none;
+  }
+  .chat-input:focus { border-color: var(--sage); }
+  .chat-send {
+    width: 46px; height: 46px; border-radius: 50%; border: none;
+    background: linear-gradient(135deg, var(--sage-dark), var(--sage));
+    color: white; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(92,122,87,0.3);
+    transition: transform 0.2s;
+  }
+  .chat-send:active { transform: scale(0.92); }
+  .typing-dots { display: flex; gap: 4px; padding: 4px 0; }
+  .typing-dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--sage-light); animation: typingDot 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDot { 0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)} }
+
+  /* ONBOARDING */
+  .onboard-screen { display: none; }
+  .onboard-screen.active { display: block; }
+  .onboard-hero { text-align: center; padding: 30px 0 20px; }
+  .onboard-emoji { font-size: 64px; margin-bottom: 12px; animation: floatEmoji 3s ease-in-out infinite; }
+  @keyframes floatEmoji { 0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)} }
+  .onboard-title { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; line-height: 1.2; color: var(--text); }
+  .onboard-title em { font-style: italic; color: var(--sage-dark); }
+  .onboard-desc { font-size: 14px; color: var(--text-soft); margin-top: 10px; line-height: 1.6; }
+
+  /* STEP INDICATOR */
+  .step-indicator { display: flex; gap: 6px; justify-content: center; margin-bottom: 24px; }
+  .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warm); transition: all 0.3s; }
+  .step-dot.active { width: 20px; border-radius: 3px; background: var(--sage); }
+  .step-dot.done { background: var(--sage-light); }
+
+  /* BMI VISUAL */
+  .bmi-bar { position: relative; height: 12px; border-radius: 6px; margin: 12px 0; background: linear-gradient(90deg, #7dd3d0 0%, #86c98e 25%, #f4d06f 50%, #f4a26f 75%, #e87070 100%); }
+  .bmi-cursor {
+    position: absolute; top: -4px; width: 20px; height: 20px;
+    border-radius: 50%; background: white; border: 3px solid var(--bark);
+    transform: translateX(-50%); transition: left 0.5s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .bmi-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-soft); margin-top: 4px; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .section-title { font-size: 16px; font-weight: 500; color: var(--text); }
+  .section-link { font-size: 13px; color: var(--sage-dark); cursor: pointer; }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .badge-green { background: rgba(143,173,138,0.15); color: var(--sage-dark); }
+  .badge-orange { background: rgba(196,149,106,0.15); color: var(--bark); }
+  .badge-red { background: rgba(196,122,106,0.15); color: var(--danger); }
+
+  /* SCHEDULE */
+  .schedule-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--warm);
+  }
+  .schedule-row:last-child { border-bottom: none; }
+  .schedule-time { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; color: var(--sage-dark); min-width: 54px; }
+  .schedule-label { flex: 1; font-size: 14px; color: var(--text); }
+  .toggle {
+    width: 44px; height: 24px; border-radius: 12px; background: var(--warm);
+    cursor: pointer; transition: all 0.2s; position: relative; flex-shrink: 0;
+  }
+  .toggle.on { background: var(--sage); }
+  .toggle::after {
+    content: ''; position: absolute; left: 3px; top: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: white;
+    transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  /* RATION CATEGORY */
+  .ration-tab { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+  .ration-tab::-webkit-scrollbar { display: none; }
+  .rtab {
+    padding: 8px 16px; border-radius: 20px; white-space: nowrap; cursor: pointer;
+    font-size: 13px; border: 1.5px solid var(--warm); color: var(--text-soft);
+    transition: all 0.2s; background: var(--white); flex-shrink: 0;
+  }
+  .rtab.active { background: var(--sage-dark); color: white; border-color: var(--sage-dark); }
+
+  /* NOTIFICATION */
+  .notif {
+    background: linear-gradient(135deg, var(--sage-dark), var(--sage));
+    border-radius: var(--radius); padding: 16px 20px;
+    color: white; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .notif-icon { font-size: 28px; flex-shrink: 0; }
+  .notif-text { font-size: 14px; line-height: 1.5; }
+  .notif-title { font-weight: 500; margin-bottom: 2px; }
+
+  /* TIPS CAROUSEL */
+  .tips-wrap { overflow: hidden; }
+  .tips-inner { display: flex; transition: transform 0.4s ease; }
+  .tip-card {
+    min-width: 100%; background: var(--white); border-radius: var(--radius);
+    padding: 24px 20px; border: 1px solid var(--warm); box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .tip-icon { font-size: 42px; margin-bottom: 12px; }
+  .tip-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; color: var(--text); margin-bottom: 8px; }
+  .tip-text { font-size: 13px; color: var(--text-soft); line-height: 1.6; }
+
+  /* LOADING */
+  .loading { display: flex; align-items: center; justify-content: center; min-height: 200px; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--warm); border-top-color: var(--sage); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* MISC */
+  .divider { height: 1px; background: var(--warm); margin: 16px 0; }
+  .text-center { text-align: center; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-16 { margin-bottom: 16px; }
+  .color-sage { color: var(--sage-dark); }
+  .color-accent { color: var(--accent); }
+  .color-soft { color: var(--text-soft); }
+  .font-serif { font-family: 'Cormorant Garamond', serif; }
+  .fw-300 { font-weight: 300; }
+  small { font-size: 12px; }
+
+  /* Quick suggestion chips */
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .qchip {
+    padding: 6px 12px; border-radius: 16px; cursor: pointer;
+    background: rgba(143,173,138,0.12); border: 1px solid var(--sage-light);
+    font-size: 12px; color: var(--sage-dark); transition: all 0.15s;
+    user-select: none;
+  }
+  .qchip:active { background: var(--sage-light); }
+
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 20px;
+    background: linear-gradient(135deg, #f4c56f, #e8a854);
+    color: white; font-weight: 500; font-size: 14px;
+    box-shadow: 0 4px 12px rgba(244,197,111,0.4);
+  }
+</style>
+</head>
+<body>
+
+<!-- ONBOARDING -->
+<div id="onboarding" style="display:block; padding: 20px 16px 24px;">
+  <!-- Step 1: Welcome -->
+  <div class="onboard-screen active" id="ob1">
+    <div class="onboard-hero">
+      <div class="onboard-emoji">🌿</div>
+      <div class="onboard-title">Твой путь<br>к <em>стройному</em> телу</div>
+      <div class="onboard-desc">Персонализированная программа с учётом твоего здоровья, образа жизни и привычек</div>
+    </div>
+    <div class="step-indicator">
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Имя</label>
+      <input class="form-input" id="ob-name" type="text" placeholder="Как тебя зовут?">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Пол</label>
+      <div class="chips" id="ob-sex">
+        <div class="chip" data-val="female">♀ Женский</div>
+        <div class="chip" data-val="male">♂ Мужской</div>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-16" onclick="obNext(2)">Продолжить →</button>
+  </div>
+
+  <!-- Step 2: Measurements -->
+  <div class="onboard-screen" id="ob2">
+    <div class="onboard-hero">
+      <div class="onboard-emoji">📏</div>
+      <div class="onboard-title"><em>Антропо</em>метрия</div>
+      <div class="onboard-desc">Для расчёта норм и персонального плана</div>
+    </div>
+    <div class="step-indicator">
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Возраст</label>
+        <input class="form-input" id="ob-age" type="number" placeholder="лет" min="14" max="99">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Рост (см)</label>
+        <input class="form-input" id="ob-height" type="number" placeholder="см" min="100" max="250">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Вес (кг)</label>
+        <input class="form-input" id="ob-weight" type="number" placeholder="кг" min="30" max="300">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Цель (кг)</label>
+        <input class="form-input" id="ob-goal-weight" type="number" placeholder="кг" min="30" max="250">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="obNext(3)">Продолжить →</button>
+    <button class="btn btn-secondary mt-8" onclick="obNext(1)">← Назад</button>
+  </div>
+
+  <!-- Step 3: Lifestyle -->
+  <div class="onboard-screen" id="ob3">
+    <div class="onboard-hero">
+      <div class="onboard-emoji">🌀</div>
+      <div class="onboard-title"><em>Образ</em> жизни</div>
+      <div class="onboard-desc">Это влияет на твой базовый метаболизм</div>
+    </div>
+    <div class="step-indicator">
+      <div class="step-dot done"></div>
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Активность</label>
+      <select class="form-select" id="ob-activity">
+        <option value="1.2">Сидячий образ жизни</option>
+        <option value="1.375">Лёгкие нагрузки 1–3 раза/нед</option>
+        <option value="1.55">Умеренные 3–5 раз/нед</option>
+        <option value="1.725">Интенсивные 6–7 раз/нед</option>
+        <option value="1.9">Спортсмен / физический труд</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Вредные привычки</label>
+      <div class="chips" id="ob-habits">
+        <div class="chip" data-val="smoking">🚬 Курение</div>
+        <div class="chip" data-val="alcohol">🍷 Алкоголь</div>
+        <div class="chip" data-val="stress">😰 Стресс</div>
+        <div class="chip" data-val="sleep">🌙 Недосыпание</div>
+        <div class="chip" data-val="none">✅ Нет</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Сопутствующие заболевания</label>
+      <div class="chips" id="ob-diseases">
+        <div class="chip" data-val="diabetes">Диабет</div>
+        <div class="chip" data-val="thyroid">Щитовидка</div>
+        <div class="chip" data-val="heart">Сердце / ССС</div>
+        <div class="chip" data-val="gastro">ЖКТ</div>
+        <div class="chip" data-val="joints">Суставы</div>
+        <div class="chip" data-val="hyper">Гипертония</div>
+        <div class="chip" data-val="none">Не указано</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="obNext(4)">Продолжить →</button>
+    <button class="btn btn-secondary mt-8" onclick="obNext(2)">← Назад</button>
+  </div>
+
+  <!-- Step 4: Goal -->
+  <div class="onboard-screen" id="ob4">
+    <div class="onboard-hero">
+      <div class="onboard-emoji">🎯</div>
+      <div class="onboard-title">Твоя <em>цель</em></div>
+      <div class="onboard-desc">Выбери главный фокус — это настроит программу</div>
+    </div>
+    <div class="step-indicator">
+      <div class="step-dot done"></div>
+      <div class="step-dot done"></div>
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+    </div>
+    <div class="chips" id="ob-goal" style="flex-direction:column; gap:10px;">
+      <div class="chip" data-val="lose" style="padding:14px 18px;">🔥 Похудеть</div>
+      <div class="chip" data-val="maintain" style="padding:14px 18px;">⚖️ Поддержать вес</div>
+      <div class="chip" data-val="health" style="padding:14px 18px;">💚 Улучшить здоровье</div>
+      <div class="chip" data-val="habit" style="padding:14px 18px;">🧘 Сформировать привычки</div>
+      <div class="chip" data-val="emotional" style="padding:14px 18px;">🧠 Справиться с перееданием</div>
+    </div>
+    <button class="btn btn-primary mt-16" onclick="finishOnboarding()">Начать программу 🌿</button>
+    <button class="btn btn-secondary mt-8" onclick="obNext(3)">← Назад</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="screen-header">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+        <div>
+          <div class="screen-title">Добрый день,<br><em id="hello-name">Анна</em> 🌿</div>
+          <div class="screen-sub" id="hello-date"></div>
+        </div>
+        <div class="streak-badge">🔥 <span id="streak-count">3</span> дня</div>
+      </div>
+    </div>
+
+    <!-- Notif -->
+    <div class="notif" id="meal-reminder">
+      <div class="notif-icon">🍽️</div>
+      <div class="notif-text">
+        <div class="notif-title">Время обеда!</div>
+        <div>Следующий приём пищи через 30 минут</div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="grid-3 mb-16">
+      <div class="stat-pill">
+        <div class="val" id="stat-kcal">1 450</div>
+        <div class="lbl">ккал/день</div>
+      </div>
+      <div class="stat-pill">
+        <div class="val" id="stat-bmi">—</div>
+        <div class="lbl">ИМТ</div>
+      </div>
+      <div class="stat-pill">
+        <div class="val" id="stat-days">—</div>
+        <div class="lbl">до цели</div>
+      </div>
+    </div>
+
+    <!-- BMI Bar -->
+    <div class="card">
+      <div class="card-title">Индекс массы тела (ИМТ)</div>
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <div class="card-value" id="bmi-value">—</div>
+        <span class="badge badge-orange" id="bmi-cat">—</span>
+      </div>
+      <div class="bmi-bar mt-8">
+        <div class="bmi-cursor" id="bmi-cursor" style="left:30%"></div>
+      </div>
+      <div class="bmi-labels">
+        <span>Дефицит</span><span>Норма</span><span>Избыток</span><span>Ожирение</span>
+      </div>
+    </div>
+
+    <!-- Calorie progress -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div class="card-title">Калории сегодня</div>
+        <div style="font-size:13px;color:var(--text-soft)"><span id="eaten-kcal">620</span> / <span id="total-kcal">1450</span> ккал</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="kcal-bar" style="width:43%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;">
+        <span style="font-size:12px;color:var(--text-soft)">🥩 Белки: <b id="p-bar" style="color:var(--sage-dark)">45г</b></span>
+        <span style="font-size:12px;color:var(--text-soft)">🌾 Углеводы: <b id="c-bar" style="color:var(--accent)">80г</b></span>
+        <span style="font-size:12px;color:var(--text-soft)">🫒 Жиры: <b id="f-bar" style="color:var(--bark)">28г</b></span>
+      </div>
+    </div>
+
+    <!-- Water -->
+    <div class="card">
+      <div class="card-title">Вода 💧 <span id="water-count">4</span> / 8 стаканов</div>
+      <div class="water-glasses" id="water-glasses">
+      </div>
+    </div>
+
+    <!-- Tips carousel -->
+    <div class="section-header">
+      <div class="section-title">Совет дня</div>
+      <div class="section-link" onclick="nextTip()">Другой →</div>
+    </div>
+    <div class="tips-wrap">
+      <div class="tips-inner" id="tips-inner">
+        <div class="tip-card">
+          <div class="tip-icon">🕐</div>
+          <div class="tip-title">Ешь в одно время</div>
+          <div class="tip-text">Регулярный режим питания синхронизирует циркадные ритмы и снижает тягу к перееданию на 37%</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🍽️</div>
+          <div class="tip-title">Правило тарелки</div>
+          <div class="tip-text">½ тарелки — овощи, ¼ — белок, ¼ — сложные углеводы. Просто и сытно</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🧘</div>
+          <div class="tip-title">Осознанное питание</div>
+          <div class="tip-text">Жуй медленно — мозгу нужно 20 минут, чтобы получить сигнал насыщения</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">💤</div>
+          <div class="tip-title">Сон и вес</div>
+          <div class="tip-text">7–9 часов сна снижают уровень кортизола и уменьшают аппетит на 15–20%</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🚰</div>
+          <div class="tip-title">Вода до еды</div>
+          <div class="tip-text">Стакан воды за 20–30 минут до приёма пищи снижает калорийность трапезы на 13%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RATION -->
+  <div class="screen" id="screen-ration">
+    <div class="screen-header">
+      <div class="screen-title">Рационы <em>питания</em></div>
+      <div class="screen-sub">Подобраны под твои параметры</div>
+    </div>
+
+    <div class="ration-tab">
+      <div class="rtab active" onclick="switchRation(this,'all')">Все</div>
+      <div class="rtab" onclick="switchRation(this,'cut')">Похудение</div>
+      <div class="rtab" onclick="switchRation(this,'gastro')">ЖКТ</div>
+      <div class="rtab" onclick="switchRation(this,'diab')">Диабет</div>
+      <div class="rtab" onclick="switchRation(this,'heart')">Сердце</div>
+    </div>
+
+    <div id="ration-list">
+      <!-- Day 1 -->
+      <div class="card" style="margin-bottom:0;border-radius:var(--radius) var(--radius) 0 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="card-title">День 1 · 1 350–1 450 ккал</div>
+            <div style="font-size:14px;font-weight:500;color:var(--text)">Лёгкий старт</div>
+          </div>
+          <div class="badge badge-green">✓ Рекомендован</div>
+        </div>
+      </div>
+      <div class="meal-card" style="border-radius:0 0 var(--radius) var(--radius);margin-bottom:16px;">
+        <div class="meal-card-header" onclick="toggleMeal(this)">
+          <div>
+            <div class="meal-time">🌅 Завтрак · 08:00</div>
+            <div class="meal-kcal">380 ккал · Б28 У42 Ж12</div>
+          </div>
+          <div class="meal-expand">▾</div>
+        </div>
+        <div class="meal-body">
+          <div class="meal-item"><span class="meal-item-name">Овсяная каша на воде</span><span class="meal-item-info">200г · 130 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Яйцо варёное</span><span class="meal-item-info">2 шт · 155 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Огурец свежий</span><span class="meal-item-info">150г · 20 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Чай без сахара</span><span class="meal-item-info">200мл · 0 ккал</span></div>
+        </div>
+
+        <div class="meal-card-header" onclick="toggleMeal(this)">
+          <div>
+            <div class="meal-time">☀️ Обед · 13:00</div>
+            <div class="meal-kcal">440 ккал · Б35 У38 Ж18</div>
+          </div>
+          <div class="meal-expand">▾</div>
+        </div>
+        <div class="meal-body">
+          <div class="meal-item"><span class="meal-item-name">Куриная грудка запечённая</span><span class="meal-item-info">150г · 165 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Гречка отварная</span><span class="meal-item-info">150г · 160 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Салат из свежих овощей</span><span class="meal-item-info">200г · 80 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Масло оливковое</span><span class="meal-item-info">1 ч.л · 35 ккал</span></div>
+        </div>
+
+        <div class="meal-card-header" onclick="toggleMeal(this)">
+          <div>
+            <div class="meal-time">🌆 Ужин · 19:00</div>
+            <div class="meal-kcal">330 ккал · Б30 У20 Ж15</div>
+          </div>
+          <div class="meal-expand">▾</div>
+        </div>
+        <div class="meal-body">
+          <div class="meal-item"><span class="meal-item-name">Рыба на пару (тилапия)</span><span class="meal-item-info">180г · 190 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Брокколи отварная</span><span class="meal-item-info">200г · 70 ккал</span></div>
+          <div class="meal-item"><span class="meal-item-name">Кефир 1%</span><span class="meal-item-info">150мл · 70 ккал</span></div>
+        </div>
+      </div>
+
+      <!-- Upload Block -->
+      <div class="card" style="text-align:center; border: 2px dashed var(--sage-light); background:transparent; box-shadow:none;">
+        <div style="font-size:36px;margin-bottom:8px;">📋</div>
+        <div style="font-weight:500;color:var(--text);margin-bottom:4px;">Загрузи свои рационы</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:16px;">PDF, Word или фото с готовыми планами питания от врача или нутрициолога</div>
+        <button class="btn btn-secondary btn-sm" style="width:auto;display:inline-flex;">📎 Загрузить файл</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HABITS -->
+  <div class="screen" id="screen-habits">
+    <div class="screen-header">
+      <div class="screen-title"><em>Привычки</em> питания</div>
+      <div class="screen-sub">Формируй здоровые ритуалы каждый день</div>
+    </div>
+
+    <!-- Streak -->
+    <div class="card" style="text-align:center;">
+      <div class="card-title">Текущая серия</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;color:var(--sage-dark);">3</div>
+      <div style="font-size:13px;color:var(--text-soft);">дня подряд без пропусков 🔥</div>
+      <div style="display:flex;justify-content:center;gap:8px;margin-top:12px;">
+        <span style="font-size:20px;">✅</span><span style="font-size:20px;">✅</span><span style="font-size:20px;">✅</span>
+        <span style="font-size:20px;">⭕</span><span style="font-size:20px;">⭕</span><span style="font-size:20px;">⭕</span><span style="font-size:20px;">⭕</span>
+      </div>
+    </div>
+
+    <!-- Schedule -->
+    <div class="card">
+      <div class="card-title">Расписание приёмов пищи</div>
+      <div class="schedule-row">
+        <div class="schedule-time">08:00</div>
+        <div class="schedule-label">🌅 Завтрак</div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="schedule-row">
+        <div class="schedule-time">11:00</div>
+        <div class="schedule-label">🍎 Перекус</div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="schedule-row">
+        <div class="schedule-time">13:30</div>
+        <div class="schedule-label">☀️ Обед</div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="schedule-row">
+        <div class="schedule-time">16:30</div>
+        <div class="schedule-label">🥦 Полдник</div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="schedule-row">
+        <div class="schedule-time">19:00</div>
+        <div class="schedule-label">🌆 Ужин</div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <!-- Anti-overeating -->
+    <div class="section-header"><div class="section-title">Против переедания</div></div>
+
+    <div class="card" style="background:linear-gradient(135deg,rgba(143,173,138,0.08),rgba(196,149,106,0.06));">
+      <div style="font-size:20px;margin-bottom:8px;">🧘 Техника «5-5-5»</div>
+      <div style="font-size:14px;color:var(--text-soft);line-height:1.6;">Перед едой: <b style="color:var(--sage-dark)">5 вдохов</b>, поешь <b style="color:var(--sage-dark)">минимум 20 мин</b>, положи приборы <b style="color:var(--sage-dark)">5 раз</b> во время трапезы</div>
+      <div class="progress-bar mt-8"><div class="progress-fill" style="width:60%"></div></div>
+      <div style="font-size:12px;color:var(--text-soft);">Выполнено сегодня: 3/5 приёмов</div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:20px;margin-bottom:8px;">🍽️ Правила трапезы</div>
+      <div id="rules-list">
+        <div class="schedule-row" style="padding:12px 0;">
+          <div style="font-size:20px;margin-right:4px;">⬜</div>
+          <div class="schedule-label" style="font-size:14px;">Ешь только за столом</div>
+          <div class="chip" style="font-size:11px;padding:4px 10px;" onclick="markRule(this)">Отметить</div>
+        </div>
+        <div class="schedule-row" style="padding:12px 0;">
+          <div style="font-size:20px;margin-right:4px;">⬜</div>
+          <div class="schedule-label" style="font-size:14px;">Не смотри в телефон во время еды</div>
+          <div class="chip" style="font-size:11px;padding:4px 10px;" onclick="markRule(this)">Отметить</div>
+        </div>
+        <div class="schedule-row" style="padding:12px 0;">
+          <div style="font-size:20px;margin-right:4px;">✅</div>
+          <div class="schedule-label" style="font-size:14px;">Пью воду до еды (стакан)</div>
+          <div class="badge badge-green" style="font-size:11px;">Выполнено</div>
+        </div>
+        <div class="schedule-row" style="padding:12px 0;">
+          <div style="font-size:20px;margin-right:4px;">⬜</div>
+          <div class="schedule-label" style="font-size:14px;">Останавливаюсь на «сытость 7/10»</div>
+          <div class="chip" style="font-size:11px;padding:4px 10px;" onclick="markRule(this)">Отметить</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hunger scale -->
+    <div class="card">
+      <div class="card-title">Шкала голода прямо сейчас</div>
+      <div style="display:flex;justify-content:space-between;margin:12px 0 6px;font-size:13px;color:var(--text-soft);">
+        <span>😫 Голоден</span><span>😊 Насыщен</span><span>🤢 Объелся</span>
+      </div>
+      <input type="range" id="hunger-scale" min="1" max="10" value="5" style="width:100%;accent-color:var(--sage-dark);" oninput="updateHunger(this.value)">
+      <div style="text-align:center;margin-top:8px;font-size:14px;color:var(--sage-dark);font-weight:500;" id="hunger-label">Умеренно сыт — 5/10</div>
+    </div>
+  </div>
+
+  <!-- PSYCHOLOGIST -->
+  <div class="screen" id="screen-psych">
+    <div class="screen-header">
+      <div class="screen-title">AI <em>Психолог</em></div>
+      <div class="screen-sub">Помощь при пищевых расстройствах · Конфиденциально</div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,rgba(143,173,138,0.1),rgba(196,149,106,0.07));padding:16px 20px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--sage-dark),var(--sage));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🧠</div>
+        <div>
+          <div style="font-weight:500;color:var(--text);">Элина · AI-психолог</div>
+          <div style="font-size:12px;color:var(--sage-dark);">🟢 Онлайн · Отвечает мгновенно</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+      <div class="message bot">
+        <div class="bot-name">Элина</div>
+        <div class="bubble">Привет 🌿 Я здесь, чтобы помочь тебе разобраться в отношениях с едой. Расскажи, что тебя беспокоит прямо сейчас?</div>
+      </div>
+    </div>
+
+    <div class="quick-chips" id="quick-chips">
+      <div class="qchip" onclick="sendQuick(this)">Я снова переела 😞</div>
+      <div class="qchip" onclick="sendQuick(this)">Ем от стресса</div>
+      <div class="qchip" onclick="sendQuick(this)">Не могу остановиться</div>
+      <div class="qchip" onclick="sendQuick(this)">Чувствую вину</div>
+      <div class="qchip" onclick="sendQuick(this)">Срыв после диеты</div>
+    </div>
+
+    <div class="chat-input-row mt-12">
+      <textarea class="chat-input" id="chat-input" rows="1" placeholder="Напиши, что чувствуешь..."></textarea>
+      <button class="chat-send" onclick="sendMessage()">➤</button>
+    </div>
+
+    <div style="text-align:center;margin-top:12px;font-size:11px;color:var(--text-soft);">
+      🔒 Разговор приватный · При кризисе обращайся на горячую линию 8-800-2000-122
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="screen-header">
+      <div class="screen-title">Мой <em>профиль</em></div>
+    </div>
+
+    <div class="card" style="text-align:center;padding:28px 20px;">
+      <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--sage-dark),var(--sage));display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 12px;">🌿</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;color:var(--text);" id="profile-name">Анна</div>
+      <div style="font-size:13px;color:var(--text-soft);">Программа активна с сегодня</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="stat-pill">
+        <div class="val" id="p-weight">—</div>
+        <div class="lbl">кг сейчас</div>
+      </div>
+      <div class="stat-pill">
+        <div class="val" id="p-goal">—</div>
+        <div class="lbl">кг цель</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Параметры</div>
+      <div class="schedule-row" style="padding:12px 0;">
+        <div style="color:var(--text-soft);font-size:14px;flex:1;">Возраст</div>
+        <div style="font-weight:500;" id="p-age">—</div>
+      </div>
+      <div class="schedule-row" style="padding:12px 0;">
+        <div style="color:var(--text-soft);font-size:14px;flex:1;">Рост</div>
+        <div style="font-weight:500;" id="p-height">—</div>
+      </div>
+      <div class="schedule-row" style="padding:12px 0;">
+        <div style="color:var(--text-soft);font-size:14px;flex:1;">Пол</div>
+        <div style="font-weight:500;" id="p-sex">—</div>
+      </div>
+      <div class="schedule-row" style="padding:12px 0;">
+        <div style="color:var(--text-soft);font-size:14px;flex:1;">Норма ккал</div>
+        <div style="font-weight:500;" id="p-kcal">—</div>
+      </div>
+      <div class="schedule-row" style="padding:12px 0;">
+        <div style="color:var(--text-soft);font-size:14px;flex:1;">Норма воды</div>
+        <div style="font-weight:500;" id="p-water">2.5 л</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Заболевания и привычки</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;" id="p-tags">
+        <span class="badge badge-orange">Нет данных</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Прогресс к цели</div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-soft);margin-bottom:6px;">
+        <span id="prog-start">—</span>
+        <span id="prog-goal">—</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill accent" id="prog-bar" style="width:0%"></div></div>
+      <div style="font-size:12px;color:var(--text-soft);margin-top:6px;" id="prog-text">Заполни данные в профиле</div>
+    </div>
+
+    <button class="btn btn-secondary mt-12" onclick="resetApp()">↺ Изменить данные</button>
+  </div>
+
+  <!-- NAV BAR -->
+  <nav class="nav">
+    <div class="nav-item active" onclick="goScreen('home',this)">
+      <div class="icon">🏠</div>
+      <div class="nav-dot"></div>
+      <span>Главная</span>
+    </div>
+    <div class="nav-item" onclick="goScreen('ration',this)">
+      <div class="icon">🥗</div>
+      <div class="nav-dot"></div>
+      <span>Рационы</span>
+    </div>
+    <div class="nav-item" onclick="goScreen('habits',this)">
+      <div class="icon">⏰</div>
+      <div class="nav-dot"></div>
+      <span>Привычки</span>
+    </div>
+    <div class="nav-item" onclick="goScreen('psych',this)">
+      <div class="icon">🧠</div>
+      <div class="nav-dot"></div>
+      <span>Психолог</span>
+    </div>
+    <div class="nav-item" onclick="goScreen('profile',this)">
+      <div class="icon">👤</div>
+      <div class="nav-dot"></div>
+      <span>Профиль</span>
+    </div>
+  </nav>
+</div>
+
+<script>
+// ═══════════════════════ TELEGRAM ═══════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.expand();
+  tg.setHeaderColor('#f7f4ef');
+}
+
+// ═══════════════════════ STATE ═══════════════════════
+let userData = {};
+let tipIndex = 0;
+let waterCount = 4;
+
+// ═══════════════════════ ONBOARDING ═══════════════════════
+function setupChips(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('selected');
+    });
+  });
+}
+setupChips('ob-sex');
+setupChips('ob-habits');
+setupChips('ob-diseases');
+setupChips('ob-goal');
+
+function getSelected(containerId) {
+  return [...document.querySelectorAll(`#${containerId} .chip.selected`)].map(c => c.dataset.val);
+}
+
+function obNext(step) {
+  document.querySelectorAll('.onboard-screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('ob' + step)?.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function finishOnboarding() {
+  userData = {
+    name: document.getElementById('ob-name').value || 'Друг',
+    sex: getSelected('ob-sex')[0] || 'female',
+    age: +document.getElementById('ob-age').value || 28,
+    height: +document.getElementById('ob-height').value || 165,
+    weight: +document.getElementById('ob-weight').value || 72,
+    goalWeight: +document.getElementById('ob-goal-weight').value || 60,
+    activity: +document.getElementById('ob-activity').value || 1.375,
+    habits: getSelected('ob-habits'),
+    diseases: getSelected('ob-diseases'),
+    goal: getSelected('ob-goal')[0] || 'lose',
+  };
+  userData.bmi = +(userData.weight / ((userData.height/100)**2)).toFixed(1);
+  userData.bmr = userData.sex === 'female'
+    ? 10 * userData.weight + 6.25 * userData.height - 5 * userData.age - 161
+    : 10 * userData.weight + 6.25 * userData.height - 5 * userData.age + 5;
+  userData.tdee = Math.round(userData.bmr * userData.activity);
+  userData.kcal = userData.goal === 'lose' ? Math.round(userData.tdee * 0.8) : userData.tdee;
+  userData.water = +(userData.weight * 0.033).toFixed(1);
+  userData.daysToGoal = Math.abs(Math.round((userData.weight - userData.goalWeight) / 0.5 * 7));
+
+  document.getElementById('onboarding').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  populateApp();
+}
+
+// ═══════════════════════ POPULATE ═══════════════════════
+function populateApp() {
+  const u = userData;
+  // Home
+  document.getElementById('hello-name').textContent = u.name;
+  const now = new Date();
+  document.getElementById('hello-date').textContent = now.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+  document.getElementById('stat-kcal').textContent = u.kcal.toLocaleString('ru');
+  document.getElementById('stat-bmi').textContent = u.bmi;
+  document.getElementById('stat-days').textContent = u.daysToGoal + ' дн';
+  document.getElementById('bmi-value').textContent = u.bmi;
+  document.getElementById('total-kcal').textContent = u.kcal;
+  // BMI
+  let bmiCat, bmiClass, bmiPos;
+  if (u.bmi < 18.5) { bmiCat = 'Дефицит'; bmiClass = 'badge-green'; bmiPos = 8; }
+  else if (u.bmi < 25) { bmiCat = 'Норма'; bmiClass = 'badge-green'; bmiPos = 30; }
+  else if (u.bmi < 30) { bmiCat = 'Избыток'; bmiClass = 'badge-orange'; bmiPos = 58; }
+  else { bmiCat = 'Ожирение'; bmiClass = 'badge-red'; bmiPos = 82; }
+  document.getElementById('bmi-cat').textContent = bmiCat;
+  document.getElementById('bmi-cat').className = 'badge ' + bmiClass;
+  document.getElementById('bmi-cursor').style.left = bmiPos + '%';
+  // Profile
+  document.getElementById('profile-name').textContent = u.name;
+  document.getElementById('p-weight').textContent = u.weight;
+  document.getElementById('p-goal').textContent = u.goalWeight;
+  document.getElementById('p-age').textContent = u.age + ' лет';
+  document.getElementById('p-height').textContent = u.height + ' см';
+  document.getElementById('p-sex').textContent = u.sex === 'female' ? '♀ Женский' : '♂ Мужской';
+  document.getElementById('p-kcal').textContent = u.kcal + ' ккал';
+  document.getElementById('p-water').textContent = u.water + ' л';
+  document.getElementById('prog-start').textContent = u.weight + ' кг';
+  document.getElementById('prog-goal').textContent = u.goalWeight + ' кг';
+  const diff = Math.abs(u.weight - u.goalWeight);
+  const prog = Math.max(0, Math.min(100, Math.round((1 - diff / Math.max(diff,1)) * 100)));
+  document.getElementById('prog-bar').style.width = '5%';
+  document.getElementById('prog-text').textContent = `Осталось ${diff} кг из ${Math.abs(u.weight - u.goalWeight)} кг`;
+  // Tags
+  const tagsEl = document.getElementById('p-tags');
+  tagsEl.innerHTML = '';
+  const allTags = [...(u.habits||[]), ...(u.diseases||[])].filter(t=>t!=='none');
+  if (allTags.length === 0) { tagsEl.innerHTML = '<span class="badge badge-green">Нет ограничений</span>'; }
+  else { allTags.forEach(t => { const b = document.createElement('span'); b.className = 'badge badge-orange'; b.textContent = t; tagsEl.appendChild(b); }); }
+  // Water glasses
+  buildWaterGlasses();
+}
+
+function buildWaterGlasses() {
+  const el = document.getElementById('water-glasses');
+  el.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const g = document.createElement('div');
+    g.className = 'glass' + (i < waterCount ? ' filled' : '');
+    g.innerHTML = i < waterCount ? '<div class="glass-emoji">💧</div>' : '<div class="glass-emoji" style="opacity:0.3">🫗</div>';
+    g.onclick = () => toggleGlass(i, g);
+    el.appendChild(g);
+  }
+}
+
+function toggleGlass(i, el) {
+  waterCount = (el.classList.contains('filled')) ? i : i + 1;
+  document.getElementById('water-count').textContent = waterCount;
+  buildWaterGlasses();
+}
+
+// ═══════════════════════ NAVIGATION ═══════════════════════
+function goScreen(name, navItem) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  navItem.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════ MEAL TOGGLE ═══════════════════════
+function toggleMeal(header) {
+  const body = header.nextElementSibling;
+  const icon = header.querySelector('.meal-expand');
+  body.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+// ═══════════════════════ TIPS ═══════════════════════
+function nextTip() {
+  const inner = document.getElementById('tips-inner');
+  const total = inner.children.length;
+  tipIndex = (tipIndex + 1) % total;
+  inner.style.transform = `translateX(-${tipIndex * 100}%)`;
+}
+setInterval(nextTip, 7000);
+
+// ═══════════════════════ RATION TABS ═══════════════════════
+function switchRation(el, cat) {
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ═══════════════════════ HUNGER SCALE ═══════════════════════
+function updateHunger(v) {
+  const labels = {1:'Очень голоден 1/10',2:'Голоден 2/10',3:'Умеренно голоден 3/10',4:'Слегка голоден 4/10',5:'Умеренно сыт — 5/10',6:'Доволен 6/10',7:'Сыт 7/10 ✅',8:'Очень сыт 8/10',9:'Объелся 9/10',10:'Очень плохо — переел 10/10'};
+  document.getElementById('hunger-label').textContent = labels[v] || v+'/10';
+}
+
+// ═══════════════════════ RULES ═══════════════════════
+function markRule(btn) {
+  const row = btn.closest('.schedule-row');
+  const icon = row.querySelector('[style*="font-size:20px"]') || row.querySelector('div:first-child');
+  icon.textContent = '✅';
+  btn.outerHTML = '<div class="badge badge-green" style="font-size:11px;">Выполнено</div>';
+}
+
+// ═══════════════════════ CHAT / AI ═══════════════════════
+const psychResponses = [
+  "Я тебя слышу 💚 Переедание — это часто способ справиться с эмоциями, а не слабость воли. Что ты чувствовала прямо перед тем, как начала есть?",
+  "Это очень важно, что ты это осознаёшь. Расскажи — это произошло внезапно или ты почувствовала тревогу заранее?",
+  "Вина после еды — один из самых разрушительных циклов. Попробуй заменить мысль «я сорвалась» на «я справляюсь». Что помогло бы тебе сейчас успокоиться?",
+  "Эмоциональное питание — это сигнал, что тебе нужно что-то другое: поддержка, отдых или выражение чувств. Что стоит за этим желанием есть?",
+  "Стресс действительно повышает уровень кортизола и усиливает тягу к еде — это биология, не слабость. Есть ли в твоей жизни что-то, что сейчас давит особенно сильно?",
+  "Попробуй технику «пауза 10 минут» — когда хочется переесть, поставь таймер. Если через 10 минут желание осталось, позволь себе поесть осознанно. Это работает? 🌿",
+  "Срывы — это часть пути, не конец. Важно не то, что произошло, а что ты делаешь следующим шагом. Ты молодец, что пишешь — это уже поддержка себя 💚",
+];
+let respIndex = 0;
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+
+  addMessage(msg, 'user');
+  document.getElementById('quick-chips').style.display = 'none';
+
+  setTimeout(() => {
+    addTyping();
+    setTimeout(() => {
+      removeTyping();
+      const resp = psychResponses[respIndex % psychResponses.length];
+      respIndex++;
+      addMessage(resp, 'bot');
+    }, 1800 + Math.random() * 800);
+  }, 300);
+}
+
+function sendQuick(el) {
+  document.getElementById('chat-input').value = el.textContent;
+  sendMessage();
+}
+
+function addMessage(text, role) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  if (role === 'bot') div.innerHTML = '<div class="bot-name">Элина</div>';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'message bot'; div.id = 'typing-msg';
+  div.innerHTML = '<div class="bot-name">Элина</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typing-msg')?.remove();
+}
+
+// ═══════════════════════ CHAT ENTER ═══════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('chat-input')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+});
+
+// ═══════════════════════ RESET ═══════════════════════
+function resetApp() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('onboarding').style.display = 'block';
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  obNext(1);
+}
+
+// ═══════════════════════ DATE ═══════════════════════
+const today = new Date();
+document.getElementById('hello-date') && (document.getElementById('hello-date').textContent = today.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'}));
+</script>
+</body>
+</html>
